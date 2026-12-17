@@ -1,0 +1,707 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xhtml="http://www.w3.org/1999/xhtml"
+     width="100%" height="100%" viewBox="0 0 1280 720">
+  <foreignObject x="0" y="0" width="100%" height="100%">
+    <xhtml:div style="width:100%;height:100%;margin:0;padding:0;overflow:hidden;">
+      <xhtml:iframe
+        title="Meowdoku"
+        srcdoc="&lt;!DOCTYPE html&gt;
+
+&lt;html lang=&quot;en&quot;&gt;
+
+	&lt;head&gt;
+
+		&lt;meta charset=&quot;utf-8&quot;&gt;
+
+		&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, user-scalable=no, initial-scale=1.0&quot;&gt;
+
+		&lt;title&gt;Meowdoku&lt;/title&gt;
+
+		&lt;style&gt;
+
+html, body, #canvas {
+
+	margin: 0;
+
+	padding: 0;
+
+	border: 0;
+
+}
+
+
+
+body {
+
+	color: white;
+
+	background-color: black;
+
+	overflow: hidden;
+
+	touch-action: none;
+
+}
+
+
+
+#canvas {
+
+	display: block;
+
+}
+
+
+
+#canvas:focus {
+
+	outline: none;
+
+}
+
+
+
+#status, #status-splash, #status-progress {
+
+	position: absolute;
+
+	left: 0;
+
+	right: 0;
+
+}
+
+
+
+#status, #status-splash {
+
+	top: 0;
+
+	bottom: 0;
+
+}
+
+
+
+#status {
+
+	background-color: #f7f2ee;
+
+	display: flex;
+
+	flex-direction: column;
+
+	justify-content: center;
+
+	align-items: center;
+
+	visibility: visible;
+
+}
+
+
+
+#status-splash {
+
+	max-height: 100%;
+
+	max-width: 100%;
+
+	margin: auto;
+
+}
+
+
+
+#status-splash.show-image--false {
+
+	display: none;
+
+}
+
+
+
+#status-splash.fullsize--true {
+
+	height: 100%;
+
+	width: 100%;
+
+	object-fit: contain;
+
+}
+
+
+
+#status-splash.use-filter--false {
+
+	image-rendering: pixelated;
+
+}
+
+
+
+#status-progress, #status-notice {
+
+	display: none;
+
+}
+
+
+
+#status-progress {
+
+	bottom: 10%;
+
+	width: 50%;
+
+	margin: 0 auto;
+
+}
+
+
+
+#status-notice {
+
+	background-color: #5b3943;
+
+	border-radius: 0.5rem;
+
+	border: 1px solid #9b3943;
+
+	color: #e0e0e0;
+
+	font-family: &#x27;Noto Sans&#x27;, &#x27;Droid Sans&#x27;, Arial, sans-serif;
+
+	line-height: 1.3;
+
+	margin: 0 2rem;
+
+	overflow: hidden;
+
+	padding: 1rem;
+
+	text-align: center;
+
+	z-index: 1;
+
+}
+
+		&lt;/style&gt;
+
+		&lt;link id=&quot;-gd-engine-icon&quot; rel=&quot;icon&quot; type=&quot;image/png&quot; href=&quot;https://cdn.jsdelivr.net/gh/c00lkiddtech/md-@main/index.icon.png&quot; /&gt;
+
+&lt;link rel=&quot;apple-touch-icon&quot; href=&quot;https://cdn.jsdelivr.net/gh/c00lkiddtech/md-@main/index.apple-touch-icon.png&quot;/&gt;
+
+
+
+	&lt;/head&gt;
+
+	&lt;body&gt;
+
+		&lt;canvas id=&quot;canvas&quot;&gt;
+
+			Your browser does not support the canvas tag.
+
+		&lt;/canvas&gt;
+
+
+
+		&lt;noscript&gt;
+
+			Your browser does not support JavaScript.
+
+		&lt;/noscript&gt;
+
+
+
+		&lt;div id=&quot;status&quot;&gt;
+
+			&lt;img id=&quot;status-splash&quot; class=&quot;show-image--true fullsize--true use-filter--true&quot; src=&quot;https://cdn.jsdelivr.net/gh/c00lkiddtech/md-@main/index.png&quot; onerror=&quot;this.onerror=null;this.src=&#x27;https://raw.githubusercontent.com/c00lkiddtech/md-/main/index.png&#x27;&quot; alt=&quot;&quot;&gt;
+
+			&lt;progress id=&quot;status-progress&quot;&gt;&lt;/progress&gt;
+
+&lt;div id=&quot;download-label&quot; role=&quot;status&quot; style=&quot;position:absolute;bottom:5%;color:#5b3943;font:14px Arial,sans-serif;z-index:2&quot;&gt;Loading Meowdoku… First load downloads about 216 MB.&lt;/div&gt;
+
+			&lt;div id=&quot;status-notice&quot;&gt;&lt;/div&gt;
+
+		&lt;/div&gt;
+
+
+
+		&lt;script&gt;
+
+(() =&gt; {
+
+  const roots = [
+
+    &#x27;https://cdn.jsdelivr.net/gh/c00lkiddtech/md-@main/&#x27;,
+
+    &#x27;https://fastly.jsdelivr.net/gh/c00lkiddtech/md-@main/&#x27;,
+
+    &#x27;https://gcore.jsdelivr.net/gh/c00lkiddtech/md-@main/&#x27;,
+
+    &#x27;https://raw.githubusercontent.com/c00lkiddtech/md-/main/&#x27;
+
+  ];
+
+  const nativeFetch = window.fetch.bind(window);
+
+  const unavailable = new Set();
+
+  let completed = 0;
+
+  window.loadMeowFile = async (path) =&gt; {
+
+    let lastError;
+
+    for (const root of roots) {
+
+      if (unavailable.has(root)) continue;
+
+      let url;
+
+      try {
+
+        const controller = new AbortController();
+
+        const timer = setTimeout(() =&gt; controller.abort(), 90000);
+
+        let source;
+
+        try {
+
+          const response = await nativeFetch(root + path, {signal: controller.signal});
+
+          if (!response.ok) throw new Error(&#x27;HTTP &#x27; + response.status);
+
+          source = await response.text();
+
+          if (source.startsWith(&#x27;version https://git-lfs.github.com/&#x27;)) throw new Error(&#x27;Git LFS pointer instead of game data&#x27;);
+
+        } finally { clearTimeout(timer); }
+
+        url = URL.createObjectURL(new Blob([source], {type: &#x27;text/javascript&#x27;}));
+
+        await new Promise((resolve, reject) =&gt; {
+
+          const script = document.createElement(&#x27;script&#x27;);
+
+          script.src = url;
+
+          script.onload = () =&gt; { script.remove(); resolve(); };
+
+          script.onerror = () =&gt; { script.remove(); reject(new Error(&#x27;Could not execute &#x27; + path)); };
+
+          document.head.appendChild(script);
+
+        });
+
+        if (path.startsWith(&#x27;data/&#x27;)) {
+
+          completed++;
+
+          const label = document.getElementById(&#x27;download-label&#x27;);
+
+          if (label) label.textContent = &#x27;Loading game files: &#x27; + Math.min(completed, 52) + &#x27; / 52&#x27;;
+
+        }
+
+        return;
+
+      } catch (error) {
+
+        lastError = error;
+
+        unavailable.add(root);
+
+        console.warn(&#x27;Trying another download server for&#x27;, path, error);
+
+      } finally { if (url) URL.revokeObjectURL(url); }
+
+    }
+
+    unavailable.clear();
+
+    throw new Error(&#x27;Could not load &#x27; + path + &#x27;. &#x27; + (lastError?.message || &#x27;&#x27;) + &#x27; Reload to retry.&#x27;);
+
+  };
+
+  window.showMeowFailure = (error) =&gt; {
+
+    console.error(error);
+
+    const overlay = document.getElementById(&#x27;status&#x27;);
+
+    if (overlay) overlay.style.visibility = &#x27;visible&#x27;;
+
+    const notice = document.getElementById(&#x27;status-notice&#x27;);
+
+    if (notice) { notice.style.display = &#x27;block&#x27;; notice.textContent = error.message || String(error); }
+
+  };
+
+})();
+
+
+
+&lt;/script&gt;
+
+&lt;script&gt;
+
+// Serves the Godot engine&#x27;s fetch() / AudioWorklet.addModule() calls from data/*.js so it runs from file://
+
+(() =&gt; {
+
+  const FILES = {&quot;index.wasm&quot;: {&quot;chunks&quot;: 12, &quot;size&quot;: 37406162, &quot;type&quot;: &quot;application/wasm&quot;}, &quot;index.pck&quot;: {&quot;chunks&quot;: 40, &quot;size&quot;: 124873836, &quot;type&quot;: &quot;application/octet-stream&quot;}, &quot;index.audio.worklet.js&quot;: {&quot;chunks&quot;: 1, &quot;size&quot;: 7298, &quot;type&quot;: &quot;text/javascript&quot;}, &quot;index.audio.position.worklet.js&quot;: {&quot;chunks&quot;: 1, &quot;size&quot;: 2973, &quot;type&quot;: &quot;text/javascript&quot;}};  // name -&gt; {chunks, size, type}
+
+  const parts = new Map(), done = new Map();
+
+  window.__chunk = (name, i, b64) =&gt; {
+
+    const bin = atob(b64); const b = new Uint8Array(bin.length);
+
+    for (let k = 0; k &lt; bin.length; k++) b[k] = bin.charCodeAt(k);
+
+    parts.get(name)[i] = b;
+
+  };
+
+  // Share eight download slots across the engine, game data, and audio files.
+
+  const MAX_DOWNLOADS = 8;
+
+  let activeDownloads = 0;
+
+  const downloadQueue = [];
+
+  function pumpDownloads() {
+
+    while (activeDownloads &lt; MAX_DOWNLOADS &amp;&amp; downloadQueue.length) {
+
+      const { path, resolve, reject } = downloadQueue.shift();
+
+      activeDownloads++;
+
+      Promise.resolve().then(() =&gt; window.loadMeowFile(path))
+
+        .then(resolve, reject)
+
+        .finally(() =&gt; { activeDownloads--; pumpDownloads(); });
+
+    }
+
+  }
+
+  const script = (path) =&gt; new Promise((resolve, reject) =&gt; {
+
+    downloadQueue.push({ path, resolve, reject });
+
+    pumpDownloads();
+
+  });
+
+  const load = (name) =&gt; {
+
+    if (!done.has(name)) {
+
+      const f = FILES[name]; parts.set(name, new Array(f.chunks));
+
+      done.set(name, (async () =&gt; {
+
+        await Promise.all(Array.from({ length: f.chunks }, (_, i) =&gt;
+
+          script(`data/${name}-${String(i).padStart(2, &#x27;0&#x27;)}.js`)
+
+        ));
+
+        const all = new Uint8Array(f.size); let o = 0;
+
+        for (const b of parts.get(name)) { if (!b) throw new Error(&#x27;Missing chunk of &#x27; + name); all.set(b, o); o += b.length; }
+
+        if (o !== f.size) throw new Error(&#x27;Incomplete download of &#x27; + name);
+
+        parts.delete(name); return all;
+
+      })());
+
+    }
+
+    return done.get(name);
+
+  };
+
+  const nameOf = (url) =&gt; { const n = String(url).split(/[?#]/)[0].split(&#x27;/&#x27;).pop(); return FILES[n] ? n : null; };
+
+  const realFetch = window.fetch.bind(window);
+
+  window.fetch = (url, opts) =&gt; {
+
+    const n = nameOf(url instanceof Request ? url.url : String(url));
+
+    if (!n) return realFetch(url, opts);
+
+    return load(n).then((b) =&gt; {
+
+      // the .pck is only read once; let its bytes go after this
+
+      if (n.endsWith(&#x27;.pck&#x27;)) done.delete(n);
+
+      return new Response(b, { status: 200, headers: { &#x27;Content-Type&#x27;: FILES[n].type, &#x27;Content-Length&#x27;: String(b.length) } });
+
+    });
+
+  };
+
+  if (window.AudioWorklet) {
+
+    const add = AudioWorklet.prototype.addModule;
+
+    AudioWorklet.prototype.addModule = function (url, o) {
+
+      const n = nameOf(url); if (!n) return add.call(this, url, o);
+
+      // blob: URLs are refused for worklets on file:// pages; data: URLs work
+
+      return load(n).then((b) =&gt; { let t = &#x27;&#x27;; for (const c of b) t += String.fromCharCode(c); return add.call(this, &#x27;data:text/javascript;base64,&#x27; + btoa(t), o); });
+
+    };
+
+  }
+
+})();
+
+
+
+
+
+&lt;/script&gt;
+
+		&lt;script&gt;
+
+(async () =&gt; {
+
+await window.loadMeowFile(&quot;index.js&quot;);
+
+const GODOT_CONFIG = {&quot;args&quot;:[],&quot;canvasResizePolicy&quot;:2,&quot;emscriptenPoolSize&quot;:8,&quot;ensureCrossOriginIsolationHeaders&quot;:true,&quot;executable&quot;:&quot;index&quot;,&quot;experimentalVK&quot;:false,&quot;fileSizes&quot;:{&quot;index.pck&quot;:124873836,&quot;index.wasm&quot;:37406162},&quot;focusCanvas&quot;:true,&quot;gdextensionLibs&quot;:[],&quot;godotPoolSize&quot;:4};
+
+const GODOT_THREADS_ENABLED = false;
+
+const engine = new Engine(GODOT_CONFIG);
+
+
+
+(function () {
+
+	const statusOverlay = document.getElementById(&#x27;status&#x27;);
+
+	const statusProgress = document.getElementById(&#x27;status-progress&#x27;);
+
+	const statusNotice = document.getElementById(&#x27;status-notice&#x27;);
+
+
+
+	let initializing = true;
+
+	let statusMode = &#x27;&#x27;;
+
+
+
+	function setStatusMode(mode) {
+
+		if (statusMode === mode || !initializing) {
+
+			return;
+
+		}
+
+		if (mode === &#x27;hidden&#x27;) {
+
+			statusOverlay.remove();
+
+			initializing = false;
+
+			return;
+
+		}
+
+		statusOverlay.style.visibility = &#x27;visible&#x27;;
+
+		statusProgress.style.display = mode === &#x27;progress&#x27; ? &#x27;block&#x27; : &#x27;none&#x27;;
+
+		statusNotice.style.display = mode === &#x27;notice&#x27; ? &#x27;block&#x27; : &#x27;none&#x27;;
+
+		statusMode = mode;
+
+	}
+
+
+
+	function setStatusNotice(text) {
+
+		while (statusNotice.lastChild) {
+
+			statusNotice.removeChild(statusNotice.lastChild);
+
+		}
+
+		const lines = text.split(&#x27;\n&#x27;);
+
+		lines.forEach((line) =&gt; {
+
+			statusNotice.appendChild(document.createTextNode(line));
+
+			statusNotice.appendChild(document.createElement(&#x27;br&#x27;));
+
+		});
+
+	}
+
+
+
+	function displayFailureNotice(err) {
+
+		console.error(err);
+
+		if (err instanceof Error) {
+
+			setStatusNotice(err.message);
+
+		} else if (typeof err === &#x27;string&#x27;) {
+
+			setStatusNotice(err);
+
+		} else {
+
+			setStatusNotice(&#x27;An unknown error occurred.&#x27;);
+
+		}
+
+		setStatusMode(&#x27;notice&#x27;);
+
+		initializing = false;
+
+	}
+
+
+
+	const missing = Engine.getMissingFeatures({
+
+		threads: GODOT_THREADS_ENABLED,
+
+	});
+
+
+
+	if (missing.length !== 0) {
+
+		if (GODOT_CONFIG[&#x27;serviceWorker&#x27;] &amp;&amp; GODOT_CONFIG[&#x27;ensureCrossOriginIsolationHeaders&#x27;] &amp;&amp; &#x27;serviceWorker&#x27; in navigator) {
+
+			let serviceWorkerRegistrationPromise;
+
+			try {
+
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+
+			} catch (err) {
+
+				serviceWorkerRegistrationPromise = Promise.reject(new Error(&#x27;Service worker registration failed.&#x27;));
+
+			}
+
+			// There&#x27;s a chance that installing the service worker would fix the issue
+
+			Promise.race([
+
+				serviceWorkerRegistrationPromise.then((registration) =&gt; {
+
+					if (registration != null) {
+
+						return Promise.reject(new Error(&#x27;Service worker already exists.&#x27;));
+
+					}
+
+					return registration;
+
+				}).then(() =&gt; engine.installServiceWorker()),
+
+				// For some reason, `getRegistration()` can stall
+
+				new Promise((resolve) =&gt; {
+
+					setTimeout(() =&gt; resolve(), 2000);
+
+				}),
+
+			]).then(() =&gt; {
+
+				// Reload if there was no error.
+
+				window.location.reload();
+
+			}).catch((err) =&gt; {
+
+				console.error(&#x27;Error while registering service worker:&#x27;, err);
+
+			});
+
+		} else {
+
+			// Display the message as usual
+
+			const missingMsg = &#x27;Error\nThe following features required to run Godot projects on the Web are missing:\n&#x27;;
+
+			displayFailureNotice(missingMsg + missing.join(&#x27;\n&#x27;));
+
+		}
+
+	} else {
+
+		setStatusMode(&#x27;progress&#x27;);
+
+		engine.startGame({
+
+			&#x27;onProgress&#x27;: function (current, total) {
+
+				if (current &gt; 0 &amp;&amp; total &gt; 0) {
+
+					statusProgress.value = current;
+
+					statusProgress.max = total;
+
+				} else {
+
+					statusProgress.removeAttribute(&#x27;value&#x27;);
+
+					statusProgress.removeAttribute(&#x27;max&#x27;);
+
+				}
+
+			},
+
+		}).then(() =&gt; {
+
+			setStatusMode(&#x27;hidden&#x27;);
+
+		}, displayFailureNotice);
+
+	}
+
+}());
+
+})().catch(window.showMeowFailure);
+
+		&lt;/script&gt;
+
+	&lt;div id=&quot;port-credit&quot; style=&quot;position:fixed;left:6px;bottom:4px;z-index:9999;font:11px/1.2 system-ui,sans-serif;color:rgba(120,90,80,.7);pointer-events:none;user-select:none&quot;&gt;Ported by c00lkiddtech&lt;/div&gt;
+
+&lt;/body&gt;
+
+&lt;/html&gt;"
+        style="display:block;width:100%;height:100%;border:0;"
+        allow="autoplay; fullscreen; gamepad"
+        allowfullscreen="allowfullscreen"></xhtml:iframe>
+    </xhtml:div>
+  </foreignObject>
+</svg>
